@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: spx-0dte-lens
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    envVars:
+      - key: CACHE_TTL_SEC
+        value: "12"
+      - key: PORT
+        generateValue: false

@@ -1,0 +1,17 @@
+{
+  "poll_sec": 10,
+  "provider": {
+    "cboe_chain_url": "https://www.cboe.com/delayed_quotes/spx/quote_table/",
+    "timeout_sec": 6
+  },
+  "logic": {
+    "hedge_steps": 1,
+    "atm_delta_target": 0.5,
+    "regime_lookback_min": 30,
+    "regime_trend_window_min": 15,
+    "regime_trend_eff_min": 0.62,
+    "regime_range_eff_max": 0.35,
+    "regime_event_recent_move_pct": 0.35,
+    "regime_event_iv_threshold": 18.0
+  }
+}

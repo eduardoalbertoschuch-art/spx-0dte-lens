@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>0DTE Lens SPX — Monitor Público (Estudo)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+:root{
+  --bg:#08090c;--bg2:#0e1117;--bg3:#151b24;--bg4:#1c2330;
+  --b1:rgba(255,255,255,0.05);--b2:rgba(255,255,255,0.09);--b3:rgba(255,255,255,0.15);
+  --txt:#d8e0ea;--muted:#5a6a7a;--dim:#2a3545;
+  --green:#25d07a;--green2:rgba(37,208,122,0.12);--green3:rgba(37,208,122,0.28);
+  --red:#ef4545;--red2:rgba(239,69,69,0.12);--red3:rgba(239,69,69,0.28);
+  --amber:#e09520;--amber2:rgba(224,149,32,0.12);
+  --blue:#3d9cf0;--blue2:rgba(61,156,240,0.12);--blue3:rgba(61,156,240,0.28);
+  --cyan:#20cfe0;--purple:#a07bfa;--purple2:rgba(160,123,250,0.12);
+  --ibov:#f0c040;--ibov2:rgba(240,192,64,0.12);--ibov3:rgba(240,192,64,0.28);
+  --mono:'JetBrains Mono',monospace;--sans:'IBM Plex Sans',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:var(--sans);background:var(--bg);color:var(--txt);font-size:12px;}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:var(--bg2);border-bottom:1px solid var(--b1);height:46px;flex-shrink:0;}
+.logo{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--ibov);display:flex;align-items:center;gap:8px;letter-spacing:.1em;}
+.pulse{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pk 2s ease-in-out infinite;}
+@keyframes pk{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(37,208,122,.5);}50%{opacity:.4;box-shadow:0 0 0 5px rgba(37,208,122,0);}}
+.hdr-r{display:flex;align-items:center;gap:10px;}
+.pill{font-family:var(--mono);font-size:9px;padding:3px 9px;border-radius:20px;letter-spacing:.05em;transition:all .3s;}
+.p-live{background:var(--green2);color:var(--green);border:1px solid var(--green3);}
+.p-load{background:var(--amber2);color:var(--amber);border:1px solid rgba(224,149,32,.3);}
+.p-err{background:var(--red2);color:var(--red);border:1px solid var(--red3);}
+.p-old{background:rgba(90,106,122,.15);color:var(--muted);border:1px solid rgba(90,106,122,.3);}
+.clk{font-family:var(--mono);font-size:9px;color:var(--muted);}
+.halerta{font-family:var(--mono);font-size:9px;padding:3px 9px;border-radius:20px;display:none;}
+.ha-w{display:inline-block;background:var(--amber2);color:var(--amber);border:1px solid rgba(224,149,32,.3);animation:bl 1s step-end infinite;}
+.ha-c{display:inline-block;background:var(--red2);color:var(--red);border:1px solid var(--red3);animation:bl .5s step-end infinite;}
+@keyframes bl{0%,100%{opacity:1;}50%{opacity:.3;}}
+.regime{padding:5px 16px;font-family:var(--mono);font-size:10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid transparent;transition:all .3s;flex-shrink:0;}
+.rgt{background:var(--blue2);border-color:var(--blue3);color:var(--blue);}
+.rgr{background:var(--green2);border-color:var(--green3);color:var(--green);}
+.rge{background:var(--red2);border-color:var(--red3);color:var(--red);}
+.rgn{background:var(--amber2);border-color:rgba(224,149,32,.3);color:var(--amber);}
+.layout{display:grid;grid-template-columns:220px 1fr;height:calc(100vh - 76px);overflow:hidden;}
+.side{background:var(--bg2);border-right:1px solid var(--b1);overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:12px;}
+.slbl{font-family:var(--mono);font-size:7px;letter-spacing:.16em;color:var(--dim);margin-bottom:6px;text-transform:uppercase;}
+.icard{background:var(--ibov2);border:1px solid var(--ibov3);border-radius:6px;padding:10px 12px;}
+.icr{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:2px;}
+.icsym{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--ibov);letter-spacing:.06em;}
+.icpx{font-family:var(--mono);font-size:22px;font-weight:600;color:var(--ibov);line-height:1;}
+.icch{font-family:var(--mono);font-size:10px;margin-top:2px;}
+.icohlc{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:8px;}
+.icc{background:rgba(0,0,0,.25);border-radius:3px;padding:4px 7px;}
+.iccl{font-size:8px;color:var(--muted);font-family:var(--mono);}
+.iccv{font-family:var(--mono);font-size:11px;font-weight:500;margin-top:1px;}
+.ibbar{height:5px;background:var(--bg3);border-radius:3px;position:relative;overflow:visible;margin:8px 0 3px;}
+.ibfil{height:100%;border-radius:3px;transition:width .5s;}
+.ibcur{position:absolute;top:-4px;width:2px;height:13px;background:var(--ibov);border-radius:1px;transition:left .5s;}
+.iblbl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:8px;color:var(--muted);}
+.rsel{display:flex;flex-direction:column;gap:4px;}
+.rsb{padding:7px 10px;border-radius:4px;border:1px solid var(--b2);font-family:var(--mono);font-size:10px;cursor:pointer;transition:all .2s;background:transparent;text-align:left;width:100%;letter-spacing:.04em;color:var(--muted);}
+.rsb:hover{border-color:var(--b3);}
+.rsb.tend.active{background:var(--blue2);border-color:var(--blue3);color:var(--blue);}
+.rsb.range.active{background:var(--green2);border-color:var(--green3);color:var(--green);}
+.rsb.event.active{background:var(--red2);border-color:var(--red3);color:var(--red);}
+.ntxt{width:100%;background:var(--bg3);border:1px solid var(--b2);border-radius:4px;color:var(--txt);font-family:var(--sans);font-size:11px;padding:7px 9px;resize:none;outline:none;height:60px;line-height:1.5;}
+.ntxt:focus{border-color:var(--cyan);}
+.chkl{display:flex;flex-direction:column;gap:5px;}
+.chi{display:flex;align-items:center;gap:8px;cursor:pointer;padding:3px 5px;border-radius:3px;transition:background .15s;}
+.chi:hover{background:var(--b1);}
+.chb{width:13px;height:13px;border:1px solid var(--b3);border-radius:3px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.chb.ck{background:var(--green);border-color:var(--green);}
+.chb.ck::after{content:'✓';font-size:9px;color:#000;font-weight:600;}
+.cht{font-size:10px;color:var(--muted);line-height:1.4;}
+.chi.dn .cht{color:var(--dim);text-decoration:line-through;}
+.dsts{font-family:var(--mono);font-size:8px;color:var(--dim);line-height:1.7;}
+.content{overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;}
+.mrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.mc{background:var(--bg2);border:1px solid var(--b1);border-radius:5px;padding:9px 11px;}
+.mcl{font-family:var(--mono);font-size:7px;letter-spacing:.12em;color:var(--dim);margin-bottom:4px;text-transform:uppercase;}
+.mcv{font-family:var(--mono);font-size:20px;font-weight:600;line-height:1;}
+.mcs{font-size:9px;color:var(--muted);margin-top:3px;font-family:var(--mono);}
+.two{display:grid;grid-template-columns:1.6fr 1fr;gap:10px;}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.card{background:var(--bg2);border:1px solid var(--b1);border-radius:5px;padding:11px 13px;}
+.ch{font-family:var(--mono);font-size:7px;letter-spacing:.14em;color:var(--dim);margin-bottom:9px;display:flex;align-items:center;gap:5px;text-transform:uppercase;}
+.cd{width:3px;height:3px;border-radius:50%;background:var(--ibov);}
+.ogrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.ocard{background:var(--bg3);border:1px solid var(--b1);border-radius:5px;padding:10px 12px;transition:border-color .2s;}
+.ocard:hover{border-color:var(--b3);}
+.ohead{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;}
+.otick{font-family:var(--mono);font-size:12px;font-weight:600;}
+.otyp{font-family:var(--mono);font-size:9px;padding:2px 6px;border-radius:3px;font-weight:600;}
+.otc{background:var(--blue2);color:var(--blue);border:1px solid var(--blue3);}
+.otp{background:var(--red2);color:var(--red);border:1px solid var(--red3);}
+.opx{font-family:var(--mono);font-size:18px;font-weight:600;line-height:1;margin-bottom:6px;}
+.oba{display:flex;gap:8px;margin-bottom:7px;font-family:var(--mono);font-size:10px;}
+.ogreeks{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;}
+.og{background:rgba(0,0,0,.25);border-radius:3px;padding:4px 6px;}
+.ogl{font-size:8px;color:var(--muted);font-family:var(--mono);margin-bottom:1px;}
+.ogv{font-family:var(--mono);font-size:11px;font-weight:500;}
+.ogiv{background:var(--ibov2);border:1px solid var(--ibov3);}
+.ogiv .ogv{color:var(--ibov);}
+.oempty{display:flex;align-items:center;justify-content:center;height:130px;color:var(--dim);font-family:var(--mono);font-size:10px;text-align:center;line-height:1.6;}
+.rgguide{display:flex;flex-direction:column;gap:6px;}
+.rrow{padding:8px 10px;border-radius:4px;border:1px solid transparent;}
+.rrow.tend{background:var(--blue2);border-color:var(--blue3);}
+.rrow.range{background:var(--green2);border-color:var(--green3);}
+.rrow.event{background:var(--red2);border-color:var(--red3);}
+.rlbl{font-family:var(--mono);font-size:10px;font-weight:600;margin-bottom:3px;}
+.rrow.tend .rlbl{color:var(--blue);}
+.rrow.range .rlbl{color:var(--green);}
+.rrow.event .rlbl{color:var(--red);}
+.rstruct{font-size:10px;color:var(--muted);line-height:1.5;}
+.rrow.active{border-width:2px;}
+.gkrow{display:grid;grid-template-columns:40px 1fr 48px;gap:6px;align-items:center;margin-bottom:6px;}
+.gklbl{font-family:var(--mono);font-size:9px;color:var(--muted);}
+.gktrack{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;}
+.gkfil{height:100%;border-radius:2px;transition:width .4s;}
+.gkval{font-family:var(--mono);font-size:9px;text-align:right;}
+.cdown{text-align:center;}
+.cdt{font-family:var(--mono);font-size:28px;font-weight:600;line-height:1;}
+.cdl{font-size:9px;color:var(--muted);margin-top:4px;font-family:var(--mono);}
+.cdb{height:4px;border-radius:2px;margin-top:10px;transition:width .5s,background .3s;}
+.cds{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:10px;line-height:1.7;}
+.tg{color:var(--green);}.tr{color:var(--red);}.tc{color:var(--cyan);}
+.tb{color:var(--blue);}.ty{color:var(--ibov);}.tm{color:var(--muted);}
+.tp{color:var(--purple);}
+::-webkit-scrollbar{width:3px;height:3px;}
+::-webkit-scrollbar-thumb{background:var(--dim);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div style="display:flex;align-items:center;gap:10px;">
+    <div class="logo"><div class="pulse"></div>0DTE LENS · SPX</div>
+    <span style="font-family:var(--mono);font-size:9px;color:var(--muted)">SPX / SPXW 0DTE · dados públicos atrasados · paper-trading</span>
+  </div>
+  <div class="hdr-r">
+    <span class="halerta" id="ha"></span>
+    <span class="pill" id="sem-pill" style="background:rgba(90,106,122,.15);color:var(--muted);border:1px solid rgba(90,106,122,.3);">SEMAFORO —</span>
+    <span class="pill p-load" id="pill">⟳ AGUARDANDO</span>
+    <span class="clk" id="clk">—</span>
+  </div>
+</div>
+
+<div class="regime rgn" id="rg">
+  <span id="rgt">▷ Aguardando dados públicos do SPX/SPXW...</span>
+  <span id="rgh" style="color:var(--muted)">Classifique o regime na sidebar</span>
+</div>
+<div style="padding:6px 16px;background:var(--bg2);border-bottom:1px solid var(--b1);font-family:var(--mono);font-size:9px;color:var(--muted);" id="rgreason">
+  Motivo do regime: aguardando histórico suficiente...
+</div>
+<div style="padding:6px 16px;background:var(--bg2);border-bottom:1px solid var(--b1);font-family:var(--mono);font-size:9px;color:var(--muted);" id="semreason">
+  Semáforo operacional: aguardando dados...
+</div>
+<div style="padding:6px 16px;background:var(--bg2);border-bottom:1px solid var(--b1);font-family:var(--mono);font-size:9px;color:var(--muted);" id="planreason">
+  Plano sugerido: aguardando dados...
+</div>
+<div style="padding:6px 16px;background:var(--bg2);border-bottom:1px solid var(--b1);font-family:var(--mono);font-size:9px;color:var(--muted);" id="winreason">
+  Janela de entrada: aguardando dados...
+</div>
+
+<div style="padding:6px 16px;background:rgba(224,149,32,.12);border-bottom:1px solid rgba(224,149,32,.25);font-family:var(--mono);font-size:9px;color:var(--amber);">
+  Dashboard educacional com atualização automática. Com fonte pública, o feed pode ser atrasado e não deve ser usado como execução de ordens.
+</div>
+<div class="layout">
+  <div class="side">
+    <div>
+      <div class="slbl">Referência do índice · dados públicos</div>
+      <div class="icard">
+        <div class="icr"><span class="icsym">REF</span><span class="icpx" id="ipx">—</span></div>
+        <div class="icch" id="ich">—</div>
+        <div class="ibbar"><div class="ibfil" id="ibf" style="background:var(--ibov);width:50%;"></div><div class="ibcur" id="ibc" style="left:50%;"></div></div>
+        <div class="iblbl"><span id="ilo">L: —</span><span id="ihi">H: —</span></div>
+        <div class="icohlc">
+          <div class="icc"><div class="iccl">ABERTURA</div><div class="iccv ty" id="iop">—</div></div>
+          <div class="icc"><div class="iccl">VOLUME</div><div class="iccv" id="ivl">—</div></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="slbl">Regime do pregão</div>
+      <div class="rsel">
+        <button class="rsb tend"  onclick="setReg('TENDENCIA')">↗ TENDÊNCIA<br><span style="font-size:8px;opacity:.6">Trava de débito ATM</span></button>
+        <button class="rsb range" onclick="setReg('RANGE')">↔ RANGE<br><span style="font-size:8px;opacity:.6">Trava de crédito OTM</span></button>
+        <button class="rsb event" onclick="setReg('EVENTO')">⚡ EVENTO<br><span style="font-size:8px;opacity:.6">Reduzir ou ficar fora</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="slbl">Notas do operador</div>
+      <textarea class="ntxt" id="notes" placeholder="Observações do pregão..."></textarea>
+    </div>
+    <div>
+      <div class="slbl">Checklist de execução</div>
+      <div class="chkl" id="chkl"></div>
+    </div>
+    <div>
+      <div class="slbl">Status dos dados</div>
+      <div class="dsts" id="dsts">Aguardando /api/snapshot...<br>API pública do SPX/SPXW deve estar online.</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="mrow">
+      <div class="mc"><div class="mcl">SPX</div><div class="mcv ty" id="mibov">—</div><div class="mcs" id="mibovs">pontos</div></div>
+      <div class="mc"><div class="mcl">Variação dia</div><div class="mcv" id="mchg">—</div><div class="mcs">vs. abertura</div></div>
+      <div class="mc"><div class="mcl">Faixa dia</div><div class="mcv" id="mrng" style="font-size:13px;padding-top:3px">—</div><div class="mcs">mín → máx</div></div>
+      <div class="mc"><div class="mcl">Tempo · limite</div><div class="mcv" id="mcd" style="font-size:16px;padding-top:2px">—</div><div class="mcs">janela do dia</div></div>
+    </div>
+
+    <div class="two">
+      <div class="card">
+        <div class="ch"><span class="cd"></span>Opções 0DTE do SPX/SPXW — gregas e IV (dados públicos atrasados)</div>
+        <div class="ogrid" id="ogrid">
+          <div class="ocard"><div class="oempty">Slot 1 · sem dados<br><span style="font-size:8px">Aguardando feed público</span></div></div>
+          <div class="ocard"><div class="oempty">Slot 2 · sem dados<br><span style="font-size:8px">Aguardando feed público</span></div></div>
+          <div class="ocard"><div class="oempty">Slot 3 · sem dados<br><span style="font-size:8px">Aguardando feed público</span></div></div>
+          <div class="ocard"><div class="oempty">Slot 4 · sem dados<br><span style="font-size:8px">Aguardando feed público</span></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><span class="cd"></span>Guia de estruturas por regime</div>
+        <div class="rgguide">
+          <div class="rrow tend" id="rg-tend"><div class="rlbl">↗ TENDÊNCIA</div><div class="rstruct">Trava de débito ATM ou 1 strike fora.<br>Call spread na alta · Put spread na baixa.</div></div>
+          <div class="rrow range" id="rg-range"><div class="rlbl">↔ RANGE</div><div class="rstruct">Trava de crédito além da faixa observada.<br>Vender spread após falha clara no extremo.</div></div>
+          <div class="rrow event" id="rg-event"><div class="rlbl">⚡ EVENTO</div><div class="rstruct">Reduzir ou ficar fora.<br>Esperar o mercado mostrar direção antes.</div></div>
+        </div>
+      </div>
+    </div>
+
+    
+    
+    <div class="card" id="semcard" style="margin-top:0">
+    <div class="card" id="plancard" style="margin-top:0">
+    <div class="card" id="wincard" style="margin-top:0">
+      <div class="ch"><span class="cd"></span>Janela de entrada sugerida</div>
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;align-items:center;">
+        <div id="win-big" style="border-radius:6px;padding:16px 12px;text-align:center;background:rgba(90,106,122,.12);border:1px solid rgba(90,106,122,.25);font-family:var(--mono);font-size:20px;color:var(--muted);font-weight:600;line-height:1.2;">
+          —
+        </div>
+        <div>
+          <div id="win-desc" style="font-family:var(--mono);font-size:11px;color:var(--txt);margin-bottom:6px;">Aguardando janela sugerida...</div>
+          <div id="win-meta" style="font-family:var(--mono);font-size:9px;color:var(--muted);line-height:1.7;">Sugestão baseada em horário, semáforo e confiança.</div>
+        </div>
+      </div>
+    </div>
+
+
+      <div class="ch"><span class="cd"></span>Plano sugerido automático</div>
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;align-items:center;">
+        <div id="plan-big" style="border-radius:6px;padding:16px 12px;text-align:center;background:rgba(90,106,122,.12);border:1px solid rgba(90,106,122,.25);font-family:var(--mono);font-size:22px;color:var(--muted);font-weight:600;line-height:1.2;">
+          —
+        </div>
+        <div>
+          <div id="plan-desc" style="font-family:var(--mono);font-size:11px;color:var(--txt);margin-bottom:6px;">Aguardando plano sugerido...</div>
+          <div id="plan-meta" style="font-family:var(--mono);font-size:9px;color:var(--muted);line-height:1.7;">Isto é uma sugestão estrutural, não uma ordem automática.</div>
+        </div>
+      </div>
+    </div>
+
+
+      <div class="ch"><span class="cd"></span>Semáforo operacional</div>
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;align-items:center;">
+        <div id="sem-big" style="border-radius:6px;padding:16px 12px;text-align:center;background:rgba(90,106,122,.12);border:1px solid rgba(90,106,122,.25);font-family:var(--mono);font-size:24px;color:var(--muted);font-weight:600;">
+          —
+        </div>
+        <div>
+          <div id="sem-desc" style="font-family:var(--mono);font-size:11px;color:var(--txt);margin-bottom:6px;">Aguardando decisão operacional...</div>
+          <div id="sem-meta" style="font-family:var(--mono);font-size:9px;color:var(--muted);line-height:1.7;">Use junto com regime, score e checklist.</div>
+        </div>
+      </div>
+    </div>
+
+<div class="card" style="margin-top:0">
+      <div class="ch"><span class="cd"></span>Score numérico do regime</div>
+      <div id="regscore" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+        <div style="background:var(--bg3);border:1px solid var(--b1);border-radius:4px;padding:8px 10px;">
+          <div style="font-family:var(--mono);font-size:8px;color:var(--dim);margin-bottom:4px;">TENDÊNCIA</div>
+          <div id="score-trend" style="font-family:var(--mono);font-size:18px;color:var(--blue);">—</div>
+          <div style="height:4px;background:var(--bg);border-radius:2px;margin-top:6px;"><div id="bar-trend" style="height:100%;width:0%;background:var(--blue);border-radius:2px;"></div></div>
+        </div>
+        <div style="background:var(--bg3);border:1px solid var(--b1);border-radius:4px;padding:8px 10px;">
+          <div style="font-family:var(--mono);font-size:8px;color:var(--dim);margin-bottom:4px;">RANGE</div>
+          <div id="score-range" style="font-family:var(--mono);font-size:18px;color:var(--green);">—</div>
+          <div style="height:4px;background:var(--bg);border-radius:2px;margin-top:6px;"><div id="bar-range" style="height:100%;width:0%;background:var(--green);border-radius:2px;"></div></div>
+        </div>
+        <div style="background:var(--bg3);border:1px solid var(--b1);border-radius:4px;padding:8px 10px;">
+          <div style="font-family:var(--mono);font-size:8px;color:var(--dim);margin-bottom:4px;">EVENTO</div>
+          <div id="score-event" style="font-family:var(--mono);font-size:18px;color:var(--red);">—</div>
+          <div style="height:4px;background:var(--bg);border-radius:2px;margin-top:6px;"><div id="bar-event" style="height:100%;width:0%;background:var(--red);border-radius:2px;"></div></div>
+        </div>
+        <div style="background:var(--bg3);border:1px solid var(--b1);border-radius:4px;padding:8px 10px;">
+          <div style="font-family:var(--mono);font-size:8px;color:var(--dim);margin-bottom:4px;">CONFIANÇA</div>
+          <div id="score-confidence" style="font-family:var(--mono);font-size:18px;color:var(--ibov);">—</div>
+          <div style="height:4px;background:var(--bg);border-radius:2px;margin-top:6px;"><div id="bar-confidence" style="height:100%;width:0%;background:var(--ibov);border-radius:2px;"></div></div>
+        </div>
+      </div>
+    </div>
+
+<div class="three">
+      <div class="card">
+        <div class="ch"><span class="cd"></span>Gregas agregadas</div>
+        <div id="gkpanel"><div style="color:var(--muted);font-family:var(--mono);font-size:9px;padding:8px">Aguardando opções...</div></div>
+      </div>
+      <div class="card">
+        <div class="ch"><span class="cd"></span>Tempo até encerramento</div>
+        <div class="cdown">
+          <div class="cdt" id="cdt">—</div>
+          <div class="cdl">Negociação encerra às 16:00 · Exercício 17:20</div>
+          <div class="cdb" id="cdb" style="background:var(--green);width:100%"></div>
+          <div class="cds" id="cds">—</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><span class="cd"></span>Rotina do pregão</div>
+        <div id="rotina"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><span class="cd"></span>Erros mais comuns · 0DTE SPX</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;" id="erros"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const JSON_FILE='/api/snapshot';
+const POLL_MS=3000;
+let lastData=null,lastTs=null,regL='RANGE';
+let chks=[false,false,false,false,false,false];
+
+async function fetchData(){
+  try{
+    const r=await fetch(JSON_FILE+'?t='+Date.now());
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    lastData=d;lastTs=new Date();
+    if(d.regime&&d.regime!='') setReg(d.regime,false);
+    render(d);
+    renderRegimeScores(d);
+    renderSemaphore(d);
+    renderPlan(d);
+    renderEntryWindow(d);
+    const rr = (d.regime_reason||'').trim();
+    document.getElementById('rgreason').textContent = rr ? ('Motivo do regime: ' + rr) : 'Motivo do regime: sem explicação disponível';
+    setP('● AO VIVO','p-live');
+    updSts('Conectado · '+lastTs.toLocaleTimeString('pt-BR') + (rr ? ('\nRegime: ' + rr) : ''));
+  }catch(e){
+    if(lastData){
+      const age=Math.round((Date.now()-lastTs)/1000);
+      setP('⚠ '+age+'s atrás','p-old');
+      const rr = (lastData && lastData.regime_reason) ? ('\nÚltimo motivo: ' + lastData.regime_reason) : '';
+      updSts('JSON não atualizado há '+age+'s\n'+e.message+rr);
+    }else{
+      setP('AGUARDANDO','p-load');
+      document.getElementById('rgreason').textContent='Motivo do regime: aguardando dados do bridge...';
+      renderRegimeScores({regime_scores:{tendencia:0,range:0,evento:0,confianca:0}});
+      renderSemaphore({semaforo:{status:'',reason:'Aguardando dados do bridge...'},regime:'',regime_scores:{confianca:0}});
+      renderPlan({plano_sugerido:{tipo:'',reason:'Aguardando dados do bridge...'},regime:'',semaforo:{status:''}});
+      renderEntryWindow({janela_entrada:{status:'',reason:'Aguardando dados do bridge...',meta:''}});
+      updSts('Aguardando /api/snapshot...\n\nVerifique:\n1. Excel com ProfitBridge aberto\n2. Macro StartBridge() rodando\n3. data.json na mesma pasta');
+    }
+  }
+}
+
+function render(d){
+  const ib=d.ibov||{};
+  const px=ib.last||0,chg=ib.chg||0,hi=ib.high||px,lo=ib.low||px,op=ib.open||px,vl=ib.vol||0;
+  const cc=chg>=0?'var(--green)':'var(--red)',cs=chg>=0?'+':'';
+  document.getElementById('ipx').textContent=fmtP(px);
+  document.getElementById('ich').innerHTML=`<span style="color:${cc}">${cs}${chg.toFixed(2)}% · ${cs}${fmtP(px-op)} pts</span>`;
+  document.getElementById('iop').textContent=fmtP(op);
+  document.getElementById('ivl').textContent=fmtK(vl);
+  document.getElementById('ilo').textContent='L: '+fmtP(lo);
+  document.getElementById('ihi').textContent='H: '+fmtP(hi);
+  const bp=hi>lo?Math.max(0,Math.min(100,(px-lo)/(hi-lo)*100)):50;
+  document.getElementById('ibf').style.width=bp+'%';
+  document.getElementById('ibf').style.background=chg>=0?'var(--green)':'var(--red)';
+  document.getElementById('ibc').style.left=bp+'%';
+  document.getElementById('mibov').textContent=fmtP(px);
+  document.getElementById('mibovs').textContent=cs+chg.toFixed(2)+'%';
+  document.getElementById('mibovs').style.color=cc;
+  document.getElementById('mchg').textContent=cs+fmtP(px-op);
+  document.getElementById('mchg').style.color=cc;
+  document.getElementById('mrng').innerHTML=`<span class="tr">${fmtP(lo)}</span> <span class="tm">→</span> <span class="tg">${fmtP(hi)}</span>`;
+  renderOpts(d.options||[],px);
+  renderGks(d.options||[]);
+}
+
+function renderOpts(opts,ibov){
+  let h='';
+  for(let i=0;i<4;i++){
+    const o=opts[i];
+    if(!o||!o.ticker){h+=`<div class="ocard"><div class="oempty">Slot ${i+1} · sem dados<br><span style="font-size:8px">Aguardando feed público</span></div></div>`;continue;}
+    const isC=(o.type||'C').toUpperCase()==='C';
+    const tc=isC?'otc':'otp',tl=isC?'CALL':'PUT',pc=isC?'var(--blue)':'var(--red)';
+    const spr=o.ask>0&&o.bid>0?(o.ask-o.bid).toFixed(2):'—';
+    const mon=ibov>0&&o.strike>0?Math.abs(o.strike-ibov)<ibov*0.005?'≈ ATM':o.strike>ibov?(isC?'+'+((o.strike-ibov)/ibov*100).toFixed(1)+'% OTM':((o.strike-ibov)/ibov*100).toFixed(1)+'% ITM'):(isC?((ibov-o.strike)/ibov*100).toFixed(1)+'% ITM':'+'+((ibov-o.strike)/ibov*100).toFixed(1)+'% OTM'):'';
+    h+=`<div class="ocard">
+      <div class="ohead"><span class="otick" style="color:${pc}">${o.ticker}</span><span class="otyp ${tc}">${tl}</span></div>
+      <div class="opx" style="color:${pc}">${fO(o.last)}</div>
+      <div class="oba"><span>Bid: <span style="color:var(--red)">${fO(o.bid)}</span></span><span>Ask: <span style="color:var(--green)">${fO(o.ask)}</span></span><span style="color:var(--muted)">Spr:${spr}</span></div>
+      <div class="ogreeks">
+        <div class="og"><div class="ogl">DELTA</div><div class="ogv ${isC?'tb':'tr'}">${fG(o.delta)}</div></div>
+        <div class="og"><div class="ogl">GAMMA</div><div class="ogv tc">${fG(o.gamma)}</div></div>
+        <div class="og"><div class="ogl">THETA</div><div class="ogv" style="color:var(--amber)">${fG(o.theta)}</div></div>
+        <div class="og ogiv"><div class="ogl">IV %</div><div class="ogv">${fG(o.iv)}%</div></div>
+      </div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:5px">OI: ${fmtK(o.oi)} · VEGA: ${fG(o.vega)}</div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:2px">Strike: ${fmtP(o.strike)} · ${mon}</div>
+    </div>`;
+  }
+  document.getElementById('ogrid').innerHTML=h;
+}
+
+function renderGks(opts){
+  const v=opts.filter(o=>o&&o.ticker);
+  if(!v.length){document.getElementById('gkpanel').innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:9px;padding:8px">Aguardando opções...</div>';return;}
+  const sD=v.reduce((s,o)=>s+(o.delta||0),0);
+  const sG=v.reduce((s,o)=>s+(o.gamma||0),0);
+  const sT=v.reduce((s,o)=>s+(o.theta||0),0);
+  const sV=v.reduce((s,o)=>s+(o.vega||0),0);
+  const aI=v.reduce((s,o)=>s+(o.iv||0),0)/v.length;
+  const gs=[
+    ['Δ Delta', sD.toFixed(3),  Math.min(100,Math.max(0,(sD/v.length+1)/2*100)), 'var(--blue)'],
+    ['Γ Gamma', sG.toFixed(5),  Math.min(100,Math.abs(sG)*3000),                 'var(--cyan)'],
+    ['Θ Theta', sT.toFixed(3),  Math.min(100,Math.abs(sT)*100),                  'var(--amber)'],
+    ['ν Vega',  sV.toFixed(3),  Math.min(100,Math.abs(sV)*50),                   'var(--purple)'],
+    ['IV méd',  aI.toFixed(1)+'%',Math.min(100,aI*1.2),                          'var(--ibov)'],
+  ];
+  document.getElementById('gkpanel').innerHTML=gs.map(([l,val,p,c])=>`
+    <div class="gkrow">
+      <span class="gklbl">${l}</span>
+      <div class="gktrack"><div class="gkfil" style="width:${p}%;background:${c}"></div></div>
+      <span class="gkval" style="color:${c}">${val}</span>
+    </div>`).join('');
+}
+
+function setReg(r,upd=true){
+  regL=r;
+  document.querySelectorAll('.rsb').forEach(b=>b.classList.remove('active'));
+  ['tend','range','event'].forEach(rc=>document.getElementById('rg-'+rc)?.classList.remove('active'));
+  let cls,txt,hint,bc;
+  if(r==='TENDENCIA'){cls='rgt';txt='↗ TENDÊNCIA — trava de débito ATM ou 1 strike fora';hint='Call spread na alta · Put spread na baixa';bc='tend';}
+  else if(r==='RANGE'){cls='rgr';txt='↔ RANGE — trava de crédito além da faixa observada';hint='Vender spread após falha clara no extremo';bc='range';}
+  else if(r==='EVENTO'){cls='rge';txt='⚡ EVENTO — reduzir ou ficar fora';hint='Esperar o mercado mostrar direção antes de entrar';bc='event';}
+  else{cls='rgn';txt='▷ Regime não definido';hint='Classifique o pregão na sidebar';bc=null;}
+  const rg=document.getElementById('rg');rg.className='regime '+cls;
+  document.getElementById('rgt').textContent=txt;
+  document.getElementById('rgh').textContent=hint;
+  if(bc){
+    document.getElementById('rg-'+bc)?.classList.add('active');
+    document.querySelector('.rsb.'+bc)?.classList.add('active');
+  }
+}
+
+const CHKITEMS=[
+  'Série correta: opção 0DTE do futuro/índice que vence hoje',
+  'Regime do pregão classificado (tendência, range ou evento)',
+  'Estrutura de risco definido escolhida antes da entrada',
+  'Tamanho: 0,25–0,50% do capital por trade',
+  'Stop e horário-limite definidos antes da ordem',
+  'Plano de saída manual antes das 16:00'
+];
+function renderChk(){
+  document.getElementById('chkl').innerHTML=CHKITEMS.map((item,i)=>`
+    <div class="chi ${chks[i]?'dn':''}" onclick="togChk(${i})">
+      <div class="chb ${chks[i]?'ck':''}"></div>
+      <span class="cht">${item}</span>
+    </div>`).join('');
+}
+function togChk(i){chks[i]=!chks[i];renderChk();}
+
+function renderRotina(){
+  const et=[
+    {e:'👁',t:'Abertura',d:'Não operar nos primeiros minutos. Observar equilíbrio, direção e velocidade.'},
+    {e:'📊',t:'Classificação',d:'Definir o regime: tendência, range ou evento/confusão.'},
+    {e:'🎯',t:'Strike',d:'Débito: ATM ou 1 strike fora. Crédito: além da faixa, não em cima do preço.'},
+    {e:'⏱',t:'Entrada',d:'Rompimento confirmado + reteste. Range: vender após falha no extremo.'},
+    {e:'🛡',t:'Gestão',d:'Se a leitura invalidar, sair. 0DTE não premia teimosia.'},
+    {e:'🔔',t:'Saída',d:'Zerar antes das 16:00. Tratar hora-limite como parte do setup.'},
+  ];
+  document.getElementById('rotina').innerHTML=et.map(e=>`
+    <div style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;border-bottom:1px solid var(--b1);">
+      <span style="font-size:13px;flex-shrink:0">${e.e}</span>
+      <div><div style="font-family:var(--mono);font-size:9px;font-weight:500;margin-bottom:1px">${e.t}</div>
+      <div style="font-size:9px;color:var(--muted);line-height:1.5">${e.d}</div></div>
+    </div>`).join('');
+}
+
+function renderErros(){
+  const er=[
+    {i:'💸',t:'Comprar opção muito OTM porque o prêmio parece barato'},
+    {i:'☠',t:'Vender risco descoberto em dia de evento ou forte tendência'},
+    {i:'🎲',t:'Operar sem classificar o pregão primeiro'},
+    {i:'😴',t:'Carregar posição por distração até a janela final do vencimento'},
+    {i:'🔄',t:'Aumentar tamanho depois de stop para recuperar no mesmo dia'},
+    {i:'😤',t:'Insistir em range quando o dia já virou tendência'},
+  ];
+  document.getElementById('erros').innerHTML=er.map(e=>`
+    <div style="background:var(--red2);border:1px solid var(--red3);border-radius:4px;padding:8px 10px;">
+      <span style="font-size:13px">${e.i}</span>
+      <div style="font-size:9px;color:var(--muted);line-height:1.5;margin-top:4px">${e.t}</div>
+    </div>`).join('');
+}
+
+function updCd(){
+  const now=new Date();
+  const nowM=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+  const limM=15*60+45, opM=10*60;
+  const diff=limM-nowM;
+  const cdt=document.getElementById('cdt'),cdb=document.getElementById('cdb');
+  const cds=document.getElementById('cds'),mcd=document.getElementById('mcd');
+  const ha=document.getElementById('ha');
+  if(diff<=0){
+    cdt.textContent='00:00';cdt.style.color='var(--dim)';cdb.style.width='0%';cdb.style.background='var(--dim)';
+    cds.textContent='Negociação encerrada. Exercício: 17:20.';mcd.textContent='ENCERRADO';ha.className='halerta';
+  }else{
+    const pct=Math.max(0,Math.min(100,diff/(limM-opM)*100));
+    const dh=Math.floor(diff/60),dm=Math.floor(diff%60),ds=Math.floor((diff*60)%60);
+    const ts=String(dh).padStart(2,'0')+':'+String(dm).padStart(2,'0')+':'+String(ds).padStart(2,'0');
+    cdt.textContent=ts;mcd.textContent=ts;cdb.style.width=pct+'%';
+    if(diff<=15){cdt.style.color='var(--red)';cdb.style.background='var(--red)';cds.textContent='⚠ ATENÇÃO: Iniciar saída das posições agora!';ha.className='halerta ha-c';ha.textContent='⚠ FECHAR POSIÇÕES';}
+    else if(diff<=30){cdt.style.color='var(--amber)';cdb.style.background='var(--amber)';cds.textContent='Planejar saída nas próximas janelas de liquidez.';ha.className='halerta ha-w';ha.textContent='⏱ 30min · planejar saída';}
+    else{cdt.style.color='var(--green)';cdb.style.background=diff>120?'var(--green)':'var(--cyan)';cds.textContent='Gestão ativa. Saída manual antes das 16:00.';ha.className='halerta';}
+  }
+}
+
+
+
+
+
+function renderEntryWindow(d){
+  const win = d.janela_entrada || {};
+  const status = (win.status || '').toUpperCase();
+  const reason = (win.reason || '').trim();
+  const metaText = (win.meta || '').trim();
+
+  const big = document.getElementById('win-big');
+  const desc = document.getElementById('win-desc');
+  const meta = document.getElementById('win-meta');
+  const wr = document.getElementById('winreason');
+
+  let bg='rgba(90,106,122,.15)', fg='var(--muted)', bd='rgba(90,106,122,.3)', label='—';
+
+  if(status === 'AGUARDAR'){
+    bg='var(--amber2)'; fg='var(--amber)'; bd='rgba(224,149,32,.3)'; label='AGUARDAR';
+  }else if(status === 'LIBERADO_PARA_ENTRADA'){
+    bg='var(--green2)'; fg='var(--green)'; bd='var(--green3)'; label='LIBERADO';
+  }else if(status === 'TARDE_DEMAIS_PARA_ENTRAR'){
+    bg='var(--red2)'; fg='var(--red)'; bd='var(--red3)'; label='TARDE DEMAIS';
+  }
+
+  if(big){
+    big.textContent = label;
+    big.style.background = bg;
+    big.style.color = fg;
+    big.style.border = '1px solid ' + bd;
+  }
+  if(desc){
+    desc.textContent = reason || 'Sem leitura de janela disponível';
+  }
+  if(meta){
+    meta.textContent = metaText || 'Sugestão baseada em horário, semáforo e confiança.';
+  }
+  if(wr){
+    wr.textContent = reason ? ('Janela de entrada: ' + reason) : 'Janela de entrada: sem explicação disponível';
+  }
+}
+
+function renderPlan(d){
+  const plan = d.plano_sugerido || {};
+  const tipo = (plan.tipo || '').toUpperCase();
+  const reason = (plan.reason || '').trim();
+  const regime = (d.regime || '').toUpperCase();
+  const sem = ((d.semaforo||{}).status || '').toUpperCase();
+
+  const big = document.getElementById('plan-big');
+  const desc = document.getElementById('plan-desc');
+  const meta = document.getElementById('plan-meta');
+  const pr = document.getElementById('planreason');
+
+  let bg='rgba(90,106,122,.15)', fg='var(--muted)', bd='rgba(90,106,122,.3)', label='—';
+
+  if(tipo === 'TRAVA_DE_DEBITO'){
+    bg='var(--blue2)'; fg='var(--blue)'; bd='var(--blue3)'; label='TRAVA DE DÉBITO';
+  }else if(tipo === 'TRAVA_DE_CREDITO'){
+    bg='var(--green2)'; fg='var(--green)'; bd='var(--green3)'; label='TRAVA DE CRÉDITO';
+  }else if(tipo === 'FICAR_FORA'){
+    bg='var(--red2)'; fg='var(--red)'; bd='var(--red3)'; label='FICAR FORA';
+  }
+
+  if(big){
+    big.textContent = label;
+    big.style.background = bg;
+    big.style.color = fg;
+    big.style.border = '1px solid ' + bd;
+  }
+  if(desc){
+    desc.textContent = reason || 'Sem plano sugerido disponível';
+  }
+  if(meta){
+    meta.textContent = `Regime: ${regime || '—'} · Semáforo: ${sem || '—'} · Use só com confirmação do preço`;
+  }
+  if(pr){
+    pr.textContent = reason ? ('Plano sugerido: ' + reason) : 'Plano sugerido: sem explicação disponível';
+  }
+}
+
+function renderSemaphore(d){
+  const sem = d.semaforo || {};
+  const status = (sem.status || '').toUpperCase();
+  const reason = (sem.reason || '').trim();
+  const conf = Number((d.regime_scores||{}).confianca ?? 0);
+  const regime = (d.regime || '').toUpperCase();
+
+  const pill = document.getElementById('sem-pill');
+  const big = document.getElementById('sem-big');
+  const desc = document.getElementById('sem-desc');
+  const meta = document.getElementById('sem-meta');
+  const sr = document.getElementById('semreason');
+
+  let bg='rgba(90,106,122,.15)', fg='var(--muted)', bd='rgba(90,106,122,.3)', label='SEMAFORO —';
+
+  if(status === 'OPERAVEL'){
+    bg='var(--green2)'; fg='var(--green)'; bd='var(--green3)'; label='OPERÁVEL';
+  }else if(status === 'CAUTELA'){
+    bg='var(--amber2)'; fg='var(--amber)'; bd='rgba(224,149,32,.3)'; label='CAUTELA';
+  }else if(status === 'EVITAR_ENTRADA'){
+    bg='var(--red2)'; fg='var(--red)'; bd='var(--red3)'; label='EVITAR ENTRADA';
+  }
+
+  if(pill){
+    pill.textContent = label;
+    pill.style.background = bg;
+    pill.style.color = fg;
+    pill.style.border = '1px solid ' + bd;
+  }
+  if(big){
+    big.textContent = label.replace('_',' ');
+    big.style.background = bg;
+    big.style.color = fg;
+    big.style.border = '1px solid ' + bd;
+  }
+  if(desc){
+    desc.textContent = reason || 'Sem explicação operacional disponível';
+  }
+  if(meta){
+    meta.textContent = `Regime: ${regime || '—'} · Confiança: ${isFinite(conf) ? conf.toFixed(0) : '—'} · Use junto com checklist e horário-limite`;
+  }
+  if(sr){
+    sr.textContent = reason ? ('Semáforo operacional: ' + reason) : 'Semáforo operacional: sem explicação disponível';
+  }
+}
+
+function renderRegimeScores(d){
+  const s = d.regime_scores || {};
+  const trend = Number(s.tendencia ?? 0);
+  const range = Number(s.range ?? 0);
+  const event = Number(s.evento ?? 0);
+  const conf = Number(s.confianca ?? 0);
+
+  const setv = (id, v) => {
+    const el = document.getElementById(id);
+    if(el) el.textContent = isFinite(v) ? v.toFixed(0) : '—';
+  };
+  const setb = (id, v) => {
+    const el = document.getElementById(id);
+    if(el) el.style.width = Math.max(0, Math.min(100, v)) + '%';
+  };
+
+  setv('score-trend', trend); setb('bar-trend', trend);
+  setv('score-range', range); setb('bar-range', range);
+  setv('score-event', event); setb('bar-event', event);
+  setv('score-confidence', conf); setb('bar-confidence', conf);
+}
+
+function fmtP(n){if(!n&&n!==0)return'—';return Math.round(n).toLocaleString('pt-BR');}
+function fO(n){if(!n&&n!==0)return'—';return n.toFixed(2);}
+function fG(n){if(!n&&n!==0)return'—';return n.toFixed(4);}
+function fmtK(n){if(!n)return'0';if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n.toFixed(0);}
+function setP(t,c){const e=document.getElementById('pill');e.className='pill '+c;e.textContent=t;}
+function updSts(m){document.getElementById('dsts').textContent=m;}
+
+setInterval(()=>{document.getElementById('clk').textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});},1000);
+setInterval(updCd,1000);updCd();
+renderChk();renderRotina();renderErros();setReg('RANGE');
+fetchData();setInterval(fetchData,POLL_MS);
+</script>
+</body>
+</html>

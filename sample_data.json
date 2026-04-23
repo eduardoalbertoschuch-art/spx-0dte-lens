@@ -1,0 +1,23 @@
+{
+  "regime": "RANGE",
+  "regime_reason": "Score range 70: eficiência 0.24, preço no miolo da faixa e deslocamento contido",
+  "ibov": {
+    "last": 5260.5,
+    "chg": 0.31,
+    "high": 5284.8,
+    "low": 5238.4,
+    "open": 5244.2,
+    "vol": 0.0
+  },
+  "options": [
+    {"ticker": "SPXW_CALL_ATM_0DTE", "type": "C", "last": 24.6, "bid": 24.2, "ask": 25.0, "delta": 0.51, "gamma": 0.021, "theta": -7.5, "vega": 0.42, "iv": 15.9, "oi": 0, "strike": 5260.0},
+    {"ticker": "SPXW_PUT_ATM_0DTE", "type": "P", "last": 23.9, "bid": 23.5, "ask": 24.3, "delta": -0.49, "gamma": 0.020, "theta": -7.2, "vega": 0.40, "iv": 16.1, "oi": 0, "strike": 5260.0},
+    {"ticker": "SPXW_CALL_HEDGE_UP", "type": "C", "last": 12.1, "bid": 11.8, "ask": 12.4, "delta": 0.30, "gamma": 0.016, "theta": -5.3, "vega": 0.29, "iv": 15.2, "oi": 0, "strike": 5280.0},
+    {"ticker": "SPXW_PUT_HEDGE_DN", "type": "P", "last": 11.8, "bid": 11.5, "ask": 12.0, "delta": -0.29, "gamma": 0.015, "theta": -5.1, "vega": 0.28, "iv": 15.4, "oi": 0, "strike": 5240.0}
+  ],
+  "regime_scores": {"tendencia": 32.0, "range": 70.0, "evento": 41.0, "confianca": 66.0},
+  "semaforo": {"status": "OPERAVEL", "reason": "Leitura lateral relativamente limpa; preferir estruturas de range com risco definido"},
+  "plano_sugerido": {"tipo": "TRAVA_DE_CREDITO", "reason": "Sessão mais lateral; leitura educacional favorece crédito"},
+  "janela_entrada": {"status": "LIBERADO_PARA_ENTRADA", "reason": "Contexto suficiente para paper-trade", "meta": "Amostra offline"},
+  "meta": {"mode": "study_only", "provider": "sample", "warning": "Monitor educacional/paper-trading. Sem execução de ordens."}
+}
